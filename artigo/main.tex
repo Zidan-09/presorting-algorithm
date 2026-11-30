@@ -215,12 +215,12 @@ As implementações operam diretamente sobre fatias mutáveis de inteiros de 32 
 
     \item \textbf{Merge Sort:} implementação estável e recursiva (\emph{top-down}), com um único vetor auxiliar de tamanho $n$ compartilhado entre as chamadas para evitar alocações recorrentes.
 
-    \item \textbf{Quicksort:} particionamento de três vias (\emph{Dutch National Flag}) com pivô pela mediana entre o primeiro, o central e o último elemento; trata duplicados sem eliminar a possibilidade de casos adversariais.
+    \item \textbf{Quicksort:} particionamento de três vias (\emph{Dutch National Flag}) com pivô pela mediana entre o primeiro, o central e o último elemento; trata duplicados sem eliminar a possibilidade de casos adversariais. A mediana de três é uma estratégia de amostragem de pivô cujos efeitos sobre comparações, trocas e particionamento são analisados em \cite{martinez_optimal_2001}.
 \end{itemize}
 
 \subsection{Protocolo Experimental}\label{sec:protocolo}
 
-O protocolo experimental padronizou as medições e permitiu avaliar o custo total de cada abordagem. O Criterion.rs realizou o aquecimento e as medições por braço, estimando médias, medianas e intervalos de confiança de 95\% (\texttt{confidence\_level=0.95} e \texttt{significance\_level=0.05}); esse procedimento difere do \emph{bootstrap} pareado utilizado na análise de efeito, descrita adiante.
+O protocolo experimental padronizou as medições e permitiu avaliar o custo total de cada abordagem. Essa combinação de análise teórica (Seção~\ref{sec:formal}) com avaliação experimental pareada sob condições controladas segue a perspectiva da engenharia de algoritmos, que articula projeto, análise, implementação e experimentação \cite{sanders_algorithm_2009}. O Criterion.rs realizou o aquecimento e as medições por braço, estimando médias, medianas e intervalos de confiança de 95\% (\texttt{confidence\_level=0.95} e \texttt{significance\_level=0.05}); esse procedimento difere do \emph{bootstrap} pareado utilizado na análise de efeito, descrita adiante.
 
 A configuração variou conforme o tamanho e a complexidade das entradas: a maioria das células utilizou 50 amostras (\texttt{sample\_size}), com aquecimento de 2 segundos e medição de 5 segundos por braço; os algoritmos quadráticos em $n=100.000$ utilizaram 30 amostras, com aquecimento de 1 segundo e medição de 5 segundos; e os quasilineares em $n\geq10^6$ utilizaram 50 amostras, com aquecimento de 2 segundos e medição de 10 segundos. Nesse contexto, amostras representam medições repetidas por braço, não vetores de entrada distintos.
 
@@ -302,7 +302,7 @@ Experimentalmente, observou-se redução de $45{,}19\%$ na topologia Aleatório 
 
 \emph{Limitações internas e de construção:} apesar do uso do plano de alto desempenho e da minimização de processos em segundo plano, não foram controlados o escalonamento de frequência da CPU, a afinidade SMT e a resolução do temporizador. O custo isolado do pré-processamento ($C_{\text{pre}}$) foi medido por topologia no mesmo ambiente de medição (Tabela~\ref{tab:cpre}), o que restringe a decomposição $C_{\text{pre}}$ versus $\Delta C_{\text{sort}}$ à matriz avaliada. Além disso, a avaliação limitou-se a chaves \texttt{i32} únicas (com exceção da topologia Duplicados, restrita a três valores) e a uma única implementação por algoritmo, sem contadores de partições ou de comparações.
 
-\emph{Limitações externas, estatísticas e de medição:} foram avaliadas seis topologias sintéticas, sem pretensão de representatividade de entradas reais, com cinco \emph{pools} independentes por célula. Os métodos quadráticos foram limitados a $n\leq10^5$, enquanto Merge Sort e Quicksort alcançaram $n=10^7$ ($\approx$40\,MB por vetor em \texttt{i32}). A inferência pareada por \emph{bootstrap}, com estabilidade entre \emph{pools}, foi aplicada às tabelas publicadas ($n{=}10^4$ e $n{=}10^6$); os demais tamanhos foram avaliados pelos intervalos de confiança do Criterion. Sem contadores de hardware (\texttt{perf\_event\_open}, específico do Linux), atribuições ao preditor de desvios e à hierarquia de memória permanecem hipóteses, não medições. A reprodução é possível por meio de \texttt{cargo bench} (Seção~\ref{sec:repositorio}).
+\emph{Limitações externas, estatísticas e de medição:} foram avaliadas seis topologias sintéticas, sem pretensão de representatividade de entradas reais, com cinco \emph{pools} independentes por célula. Os métodos quadráticos foram limitados a $n\leq10^5$, enquanto Merge Sort e Quicksort alcançaram $n=10^7$ ($\approx$40\,MB por vetor em \texttt{i32}). A inferência pareada por \emph{bootstrap}, com estabilidade entre \emph{pools}, foi aplicada às tabelas publicadas ($n{=}10^4$ e $n{=}10^6$); os demais tamanhos foram avaliados pelos intervalos de confiança do Criterion. Sem contadores de hardware (\texttt{perf\_event\_open}, específico do Linux), atribuições ao preditor de desvios e à hierarquia de memória permanecem hipóteses, não medições. A reprodução é possível por meio de \texttt{cargo bench} (Seção~\ref{sec:repositorio}), em linha com a articulação entre implementação e experimentação preconizada pela engenharia de algoritmos \cite{sanders_algorithm_2009}.
 
 \section{Resultados e Discussão}\label{sec:res}
 
@@ -348,7 +348,7 @@ Em contraste, as topologias alinhadas alcançaram eliminação quase total: no Z
 
 O custo da etapa simétrica, isolado da ordenação, é heterogêneo entre topologias (Tabela~\ref{tab:cpre}). Em $n=10.000$, as entradas Aleatório e Duplicados custam 30,36 e 27,63\,$\mu$s, contra 5,66 a 7,31\,$\mu$s nas demais; em termos por elemento, isso corresponde a 3,04 e 2,76\,ns contra 0,57 a 0,73\,ns. Por isso o \emph{overhead} deve ser lido por célula, não por média global: em Merge/Aleatório, a perda líquida de 11,46\,$\mu$s decorre de $C_{\text{pre}}=30,36\,\mu$s, embora a etapa de ordenação em si tenha sido mais rápida com a entrada pré-processada (451,57\,$\mu$s puros contra 463,03\,$\mu$s do híbrido, dos quais 30,36\,$\mu$s são de pré-processamento).
 
-A leitura comparativa entre $n=10.000$ e $n=1.000.000$ indica crescimento compatível com a complexidade $O(n)$ derivada na Seção~\ref{sec:formal}: para um aumento de 100 vezes no tamanho do vetor, o custo cresceu entre 90,9 vezes (Invertido) e 100,4 vezes (Aleatório), e o custo por elemento manteve-se praticamente constante em cada topologia --- por exemplo, 3,04\,ns em Aleatório e 0,57\,ns em Tartarugas para $n=10.000$, contra 3,05\,ns e 0,54\,ns para $n=1.000.000$. A diferença de cerca de cinco vezes entre topologias não é explicada pelo número de trocas espelhadas isoladamente e não foi investigada mecanisticamente, dada a ausência de contadores de hardware (Seção~\ref{sec:ameacas}).
+A leitura comparativa entre $n=10.000$ e $n=1.000.000$ indica crescimento compatível com a complexidade $O(n)$ derivada na Seção~\ref{sec:formal}: para um aumento de 100 vezes no tamanho do vetor, o custo cresceu entre 90,9 vezes (Invertido) e 100,4 vezes (Aleatório), e o custo por elemento manteve-se praticamente constante em cada topologia --- por exemplo, 3,04\,ns em Aleatório e 0,57\,ns em Tartarugas para $n=10.000$, contra 3,05\,ns e 0,54\,ns para $n=1.000.000$. A diferença de cerca de cinco vezes entre topologias não é explicada pelo número de trocas espelhadas isoladamente e não foi investigada mecanisticamente, dada a ausência de contadores de hardware (Seção~\ref{sec:ameacas}): como falhas de previsão de desvios impactam diretamente o tempo de algoritmos de ordenação \cite{elmasry_lean_2012}, essa atribuição permanece como hipótese.
 
 % Fonte: resultados/tab3_pt_tabular.tex -- apenas as seis linhas do
 % escopo atual; valores transcritos sem alteração.
@@ -494,7 +494,7 @@ A discussão individual (Figura~\ref{fig:tempos}) revela perfis distintos. O \te
 
 O \textbf{Merge Sort} ganhou apenas em Zigue-zague ($+15,7\%$) e em Invertido ($+3,3\%$); em Aleatório, Tartarugas, Quase ordenado e Duplicados houve degradação, explicada pelo custo adicional da varredura (Tabela~\ref{tab:cpre}), que em Aleatório supera em muito a economia obtida na intercalação. O resultado é previsível à luz de Cormen et al.~[2022]\nocite{cormen_introduction_2022}: como o \emph{Merge Sort} executa $\Theta(n \log n)$ em qualquer entrada, a etapa prévia não reduz o número de comparações que o algoritmo realiza --- apenas acrescenta seu próprio custo, de modo que o ganho só se sustenta onde a intercalação é beneficiada por uma entrada com menos inversões e a varredura é barata.
 
-O \textbf{Quicksort} degradou em cinco das seis topologias: de 4,5\% a 8,0\% em Aleatório, Tartarugas e Quase ordenado, 34,4\% em Duplicados e 38,4\% em Invertido; Zigue-zague foi praticamente neutro ($+0,5\%$). Em Duplicados, a perda líquida de 14,25\,$\mu$s é da mesma ordem do próprio $C_{\text{pre}}$ (27,63\,$\mu$s). A maior perda ocorre em Invertido: a ordenação pura consome 328,39\,$\mu$s, contra 454,47\,$\mu$s do híbrido, que recebe a entrada já ordenada pela varredura --- resultado contraintuitivo, uma vez que uma entrada ordenada deveria ser o melhor caso do método. Como o pior caso $O(n^2)$ deste método depende da escolha do pivô e da sequência de partições \cite{cormen_introduction_2022}, a varredura pode alterar o padrão de partições sem que isso se traduza em menos trabalho; não foram coletados contadores de partições, comparações ou profundidade de recursão, por isso a degradação não é atribuída a mecanismos internos específicos, e a comparação com uma implementação de referência permanece como trabalho futuro.
+O \textbf{Quicksort} degradou em cinco das seis topologias: de 4,5\% a 8,0\% em Aleatório, Tartarugas e Quase ordenado, 34,4\% em Duplicados e 38,4\% em Invertido; Zigue-zague foi praticamente neutro ($+0,5\%$). Em Duplicados, a perda líquida de 14,25\,$\mu$s é da mesma ordem do próprio $C_{\text{pre}}$ (27,63\,$\mu$s). A maior perda ocorre em Invertido: a ordenação pura consome 328,39\,$\mu$s, contra 454,47\,$\mu$s do híbrido, que recebe a entrada já ordenada pela varredura --- resultado contraintuitivo, uma vez que uma entrada ordenada deveria ser o melhor caso do método. Como o pior caso $O(n^2)$ deste método depende da escolha do pivô e da sequência de partições \cite{cormen_introduction_2022, martinez_optimal_2001}, a varredura pode alterar o padrão de partições sem que isso se traduza em menos trabalho; a literatura mostra, além disso, que falhas de previsão de desvios durante o particionamento têm impacto prático relevante no tempo do Quicksort \cite{edelkamp_blockquicksort_2016, elmasry_lean_2012}. Não foram coletados contadores de partições, comparações, profundidade de recursão ou de predição de desvios, por isso a degradação não é atribuída a mecanismos internos específicos, e a comparação com uma implementação de referência permanece como trabalho futuro.
 
 \subsection{Efeito de Escala}\label{sec:escala}
 
@@ -517,7 +517,7 @@ Quicksort & $-37,7\%$ (Invertido) & $+5,5\%$ (Quase ordenado) \\
 \end{tabular}
 \end{table}
 
-A evolução dos ganhos com o tamanho da entrada (Figura~\ref{fig:ganho_n}) evidencia que o efeito do pré-processamento não cresce necessariamente com $n$. Insertion/Aleatório e Bubble/Aleatório crescem até $n=10^5$, limite dos métodos quadráticos na matriz experimental; Merge/Zigue-zague manteve ganhos positivos em toda a faixa, enquanto Merge/Invertido apresentou comportamento não monotônico, com o ganho caindo a $-2,2\%$ em $10^7$. Quicksort apresentou degradações em Aleatório em todos os tamanhos avaliados e em Quase ordenado em todos, exceto em $n=10^6$ ($+5,5\%$), efeito não significativo no critério pareado.
+A evolução dos ganhos com o tamanho da entrada (Figura~\ref{fig:ganho_n}) evidencia que o efeito do pré-processamento não cresce necessariamente com $n$. Insertion/Aleatório e Bubble/Aleatório crescem até $n=10^5$, limite dos métodos quadráticos na matriz experimental; Merge/Zigue-zague manteve ganhos positivos em toda a faixa, enquanto Merge/Invertido apresentou comportamento não monotônico, com o ganho caindo a $-2,2\%$ em $10^7$. Quicksort apresentou degradações em Aleatório em todos os tamanhos avaliados e em Quase ordenado em todos, exceto em $n=10^6$ ($+5,5\%$), efeito não significativo no critério pareado. A persistência dessas perdas em diferentes tamanhos é compatível com a sensibilidade do particionamento do Quicksort a falhas de previsão de desvios, documentada em \cite{edelkamp_blockquicksort_2016}.
 
 \begin{figure}[htbp]
 \centering
@@ -566,7 +566,7 @@ O Selection Sort permaneceu neutro na maioria das topologias, com degradação d
 
 Como limitações, o estudo restringe-se a uma máquina única, a chaves \texttt{i32}, ao controle parcial de frequência, de afinidade SMT e de temporizador, a seis topologias sintéticas e à ausência de contadores de hardware, além de verificar a estabilidade entre \emph{pools} apenas em $n{=}10^4$ e $n{=}10^6$; esses pontos estão detalhados na Seção~\ref{sec:ameacas}. 
 
-Como trabalhos futuros, propõe-se derivar uma forma fechada para a passada completa e caracterizar teoricamente o Zigue-zague; comparar a implementação de Quicksort avaliada com uma implementação de referência; ampliar a avaliação para outras máquinas e sistemas operacionais, com métricas de cache e de predição de desvios; e explorar particionamentos alternativos e passadas inspiradas no Shell Sort.
+Como trabalhos futuros, propõe-se derivar uma forma fechada para a passada completa e caracterizar teoricamente o Zigue-zague; comparar a implementação de Quicksort avaliada com uma implementação de referência, incluindo variantes que evitam falhas de previsão de desvios no particionamento \cite{edelkamp_blockquicksort_2016} e estratégias ótimas de amostragem de pivô \cite{martinez_optimal_2001}; ampliar a avaliação para outras máquinas e sistemas operacionais, com métricas de cache e de predição de desvios \cite{elmasry_lean_2012}; e explorar particionamentos alternativos e passadas inspiradas no Shell Sort.
 
 \section{Uso de Inteligência Artificial}\label{sec:ia}
 
@@ -575,6 +575,10 @@ Durante o desenvolvimento deste trabalho, os autores utilizaram ferramentas de i
 \section{Repositório da Pesquisa}\label{sec:repositorio}
 
 O código-fonte em Rust, o \emph{harness} de \emph{benchmark}, os scripts de geração e de análise dos dados e os arquivos CSV que fundamentam as tabelas e figuras deste artigo estão disponíveis publicamente no repositório \url{https://github.com/Zidan-09/presorting-algorithm}.
+
+\bibliographystyle{sbc}
+\bibliography{referencias}
+\clearpage
 
 \appendix
 \section{Tabelas completas de tempos de execução}
@@ -623,9 +627,5 @@ Quicksort & Invertido & 267,65 $\pm$ 1,56 & 368,64 $\pm$ 1,04 & -37,7\%$^{\dagge
 \end{table}
 
 \endgroup
-
-\clearpage
-\bibliographystyle{sbc}
-\bibliography{referencias}
 
 \end{document}
