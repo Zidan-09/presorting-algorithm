@@ -422,10 +422,9 @@ Os ganhos do Insertion Sort com pré-processamento, contudo, não se convertem a
 
 A discussão individual (Figura~\ref{fig:tempos}) revela perfis distintos. O \textbf{Insertion Sort}, em $n=10.000$, o tempo de ordenação pura equivaleu a cerca de 0,21\,ns por inversão na maioria das entradas e a 0,29\,ns nas quase ordenadas, em que predominam custos fixos. Como a varredura custa de 0,57 a 3,04\,ns por elemento (Tabela~\ref{tab:cpre}), o ganho é esperado quando $\Delta I \gtrsim 3n$ a $15n$, condição satisfeita com folga por todas as topologias não alinhadas, nas quais $\Delta I/n$ varia de 27,8 (Quase ordenado) a 1.128 (Aleatório). Esse comportamento converge com Mannila~[1985]\nocite{mannila_measures_1984}: a redução de $I$ favorece métodos adaptativos, sem garantir benefício a toda implementação.
 
-% Figura posicionada [H] após o parágrafo que a referencia, de modo a
-% ficar na parte inferior da página com a Tabela 5 no topo e texto
-% entre ambos (evita deferência de float [b] para páginas posteriores).
-\begin{figure}[H]
+% Figura com [!htb] (sem `p`): impede página só de flutuante e ignora o
+% limite padrão de fração de float, permitindo dividir a página com texto.
+\begin{figure}[!htb]
 \centering
 \begin{tikzpicture}
 \begin{groupplot}[
