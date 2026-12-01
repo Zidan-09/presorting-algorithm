@@ -1,62 +1,8 @@
-3.4. Protocolo Experimental e Raciocínio de Cálculo de Inversões
+| Citação nova | Local onde ela deve ser aplicada (trecho no texto do artigo em que a citação se encaixa) | Prova de que citação é verídica (Breve explicação do porque se encaixa) | Link para encontrar a citação |
+| --- | --- | --- | --- |
+| **Sanders, P. (2009).** *Algorithm engineering — an attempt at a definition.* Lecture Notes in Computer Science, vol. 5760, pp. 321–340. | **Seção 3 (Métodos e Técnicas da Pesquisa) / Seção 3.5 (Ameaças à Validade):** ao justificar a avaliação experimental pareada, o controle de condições e a relação entre análise teórica e experimentação prática. | Trabalho clássico de definição da engenharia de algoritmos em *LNCS* (Springer), alinhado à abordagem experimental pareada em Rust e à discussão de limitações e hipóteses do artigo. | [https://www.researchgate.net/publication/221350782_Algorithm_Engineering_-_An_Attempt_at_a_Definition](https://www.researchgate.net/publication/221350782_Algorithm_Engineering_-_An_Attempt_at_a_Definition) |
+| **Elmasry, A.; Katajainen, J. (2012).** *Lean Programs, Branch Mispredictions, and Sorting.* In: FUN / Lecture Notes in Computer Science, vol. 7288, pp. 119–130. | **Seção 4.2 (Custo do Pré-Processamento) / Seção 4.3 (Ganhos por Algoritmo em $n=10.000$) / Seção 5 (Considerações Finais):** ao discutir diferenças de tempo por elemento entre topologias ou a ausência de contadores de hardware para desvios condicionais. | Artigo revisado em *LNCS* que investiga diretamente como falhas de previsão de desvios (*branch mispredictions*) impactam o tempo de execução de algoritmos de ordenação. | [https://www.researchgate.net/publication/228463111_Lean_Programs_Branch_Mispredictions_and_Sorting](https://www.researchgate.net/publication/228463111_Lean_Programs_Branch_Mispredictions_and_Sorting) |
+| **Edelkamp, S.; Weiss, A. (2016).** *BlockQuicksort: Avoiding Branch Mispredictions in Quicksort.* In: 24th Annual European Symposium on Algorithms (ESA 2016), LIPIcs, vol. 57, pp. 38:1–38:16. | **Seção 4.3 (análise do Quicksort) / Seção 4.4 (Efeito de Escala):** ao analisar por que o Quicksort sofre perdas de desempenho mesmo quando a estrutura da entrada muda após a etapa prévia. | Publicação oficial do ESA 2016 (DOI `10.4230/LIPIcs.ESA.2016.38`) que demonstra o impacto prático de *branch mispredictions* durante o particionamento do Quicksort. | [https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2016.38](https://drops.dagstuhl.de/entities/document/10.4230/LIPIcs.ESA.2016.38) |
+| **Martínez, C.; Roura, S. (2001).** *Optimal Sampling Strategies in Quicksort and Quickselect.* SIAM Journal on Computing. | **Seção 2.2 (Algoritmos de Ordenação Avaliados) / Seção 4.3 (análise do Quicksort):** ao abordar escolha de pivô, custo de comparações e trocas e comportamento de particionamento no Quicksort. | Artigo consolidado no *SIAM Journal on Computing* (DOI `10.1137/S0097539700382108`) que analisa estratégias de amostragem de pivô e custos de comparações e trocas no Quicksort. | [https://epubs.siam.org/doi/10.1137/S0097539700382108](https://epubs.siam.org/doi/10.1137/S0097539700382108) |
 
-Principal prioridade de revisão
-Esta é a subseção que merece maior atenção.
-
-Não porque esteja metodologicamente ruim, mas porque concentra muitos detalhes e algumas explicações repetidas.
-
-Identifiquei oito blocos de informação:
-1. Configuração do Criterion.
-2. Variação de amostras e tempos por algoritmo.
-3. Cálculo do custo total.
-4. Geração e pareamento dos vetores.
-5. Clonagem dos vetores e região cronometrada.
-6. Inferência estatística por bootstrap.
-7. Validação dos resultados.
-8. Contagem de inversões.
-Todos são pertinentes. O problema é a distribuição textual.
-
-Recomendação 1 — Unificar a explicação do Criterion.
-
-Os dois primeiros parágrafos podem ser combinados.
-
-A primeira frase apresenta o instrumento e os parâmetros gerais. A segunda apresenta as exceções para determinadas células experimentais.
-
-Não é necessário explicar novamente que o Criterion pode ampliar a duração das medições, a menos que isso seja importante para interpretar os resultados.
-
-Recomendação 2 — Simplificar a apresentação do custo total.
-
-O trecho:
-"A avaliação contabilizou conjuntamente o pré-processamento e a ordenação, de modo que C_total = C_pre + C_sort. Assim, a abordagem somente apresenta ganho quando C_pre + C_sort < C_original, evitando considerar isoladamente a redução do tempo de ordenação."
-
-Está excelente em termos de precisão.
-
-Eu manteria praticamente como está. É uma informação metodológica central.
-
-Recomendação 3 — Condensar a geração dos vetores.
-
-Os parágrafos de geração e clonagem possuem uma relação direta e podem ser aproximados.
-
-Entretanto, há uma informação que considero especialmente importante e que deve permanecer:
-"Embora os braços utilizem o mesmo pool, o pareamento estrito por vetor e repetição não é garantido pelo Criterion, que executa os benchmarks separadamente."
-
-Essa ressalva demonstra rigor estatístico. Não a remova para economizar espaço.
-
-Recomendação 4 — Preservar integralmente a essência do procedimento estatístico.
-
-O bloco sobre bootstrap é um dos mais importantes do artigo.
-
-Devem permanecer explícitos:
-- Cinco pools independentes.
-- 50 vetores por pool.
-- 10.000 reamostragens.
-- Média das log-razões.
-- Intervalo de confiança percentílico de 95%.
-- Critério de significância.
-- Critério de estabilidade entre pools.
-- Distinção entre significância e robustez.
-Uma redução excessiva aqui prejudicaria a reprodutibilidade.
-
-Entretanto, existe um ponto que precisa ser esclarecido antes de qualquer reescrita: o texto informa que o bootstrap é pareado dos 50 pares, mas não deixa completamente explícito se foram calculados cinco intervalos independentes, um por pool, e como exatamente a consistência do sinal foi determinada.
-
-Essa descrição precisa corresponder à implementação estatística real.
+*(Nota: para dissertações, teses e TCCs brasileiros específicos sobre algoritmos de ordenação, recomenda-se consultar diretamente os resultados da BDTD — `bdtd.ibict.br` — e dos repositórios institucionais para ler o texto integral de cada trabalho antes de incluí-lo.)*

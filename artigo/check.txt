@@ -1,0 +1,896 @@
+ Pré-Processamento Simétrico O(n) para Redução de
+    Inversões: Avaliação Experimental em Cinco
+Algoritmos de Ordenação e Seis Topologias de Entrada
+     Samuel da Penha Nascimento 1 Francisco das Chagas Rocha 1
+                1
+                    Curso de Tecnologia em Sistemas de Computação,
+                            Universidade Estadual do Piauí
+                      Campus Prof. Alexandre Alves de Oliveira
+                                Parnaíba, Piauí - Brasil
+                samuelpnascimentodev@gmail.com, rocha@phb.uespi.br
+
+    Abstract. Quadratic sorting algorithms remain useful in resource-
+    constrained systems but are sensitive to input disorder. Reducing it before
+    sorting only pays off when the saving exceeds the cost of the extra pass. This
+    article evaluates an O(n) symmetric pre-processing pass that reduces inversi-
+    ons, mapping when it beats direct sorting. It compares five algorithms and six
+    input topologies, with and without the pass, under paired measurements. For
+    n = 10,000, it removes 40.77%–62.12% of the inversions on the non-aligned
+    topologies and almost all on the aligned ones; the adaptive quadratics gain
+    14.9%–60.3%, Selection Sort does not improve, and Quicksort degrades on
+    five of the six topologies.
+
+    Resumo. Algoritmos quadráticos de ordenação são úteis em sistemas res-
+    tritos, mas sensíveis à desordem da entrada. Reduzir essa desordem antes de
+    ordenar só compensa se a economia superar o custo da etapa. Este trabalho
+    avalia um pré-processamento simétrico O(n) que reduz inversões antes de
+    ordenar, para mapear quando supera a ordenação direta. Compara cinco
+    algoritmos e seis topologias, com e sem a etapa, em medições pareadas. Em
+    n = 10.000, a varredura remove 40,77%–62,12% das inversões nas topolo-
+    gias não alinhadas e quase todas nas alinhadas; os quadráticos adaptativos
+    ganham 14,9%–60,3%, Selection Sort não melhora e Quicksort degrada em
+    cinco das seis topologias.
+
+1. Introdução
+A ordenação de dados é uma operação fundamental na Ciência da Computa-
+ção [Knuth 1973, Sedgewick and Wayne 2011]. Embora métodos O(n log n), como
+Merge Sort e Quicksort, sejam preferíveis para grandes volumes, algoritmos qua-
+dráticos O(n2 ) — como Insertion Sort, Selection Sort e Bubble Sort — permane-
+cem relevantes em cenários específicos, pela simplicidade estrutural, baixo con-
+sumo de memória e eficiência em dados pequenos ou parcialmente ordenados
+[Cormen et al. 2022, Ziviani 2021]. Avaliar quando uma etapa adicional de baixo
+custo compensa sem modificar o algoritmo principal é, portanto, relevante para
+esses sistemas [Estivill-Castro and Wood 1992, Mannila 1985]. A eficiência prá-
+tica da ordenação, entretanto, não é determinada apenas pela classe de comple-
+xidade assintótica: depende também da disposição inicial dos elementos na entrada
+[Estivill-Castro and Wood 1992].
+       A inversão quantifica essa desordem [Knuth 1973, Mannila 1985], e sequências
+com mais inversões exigem mais operações locais nos algoritmos que trabalham
+por comparações adjacentes [Mannila 1985]. Dessa forma, o comportamento de
+um mesmo algoritmo pode variar bastante conforme a topologia da entrada. A
+problemática deste trabalho, portanto, é determinar se vale a pena inserir uma etapa
+de pré-processamento para reduzir inversões antes de ordenar, ou se o custo dessa
+etapa anula o ganho obtido.
+       Este trabalho propõe, implementa e avalia uma etapa de pré-processamento
+simétrico de complexidade O(n) que percorre o vetor a partir das extremidades,
+reduzindo inversões antes de acionar o algoritmo de ordenação. O objetivo geral é
+mapear em quais combinações de topologia, tamanho e algoritmo a abordagem híbrida
+supera a ordenação direta, isto é, quando vale a desigualdade Cpre + Csort < Coriginal .
+        Quanto aos procedimentos, a pesquisa é exploratória e descritiva, sem hipóteses
+estatísticas formais: espera-se que métodos adaptativos — aqueles cujo custo cai
+com o aumento da ordenação prévia — aproveitem a redução de inversões, e que um
+método não adaptativo seja praticamente neutro diante dela.
+       Os experimentos foram implementados em Rust, com benchmarks automati-
+zados em que cada um dos cinco algoritmos avaliados (Bubble, Insertion, Selection,
+Merge e Quick Sort) é executado com e sem a etapa de pré-processamento, sobre
+vetores sintéticos gerados nas seis topologias de entrada (Aleatório, Tartarugas,
+Quase ordenado, Invertido, Zigue-zague e Duplicados) e em tamanhos compatíveis
+com a complexidade de cada método, sem introduzir variantes, baselines ou conjuntos
+de dados adicionais e sem pretensão de representatividade geral.
+       Este artigo está estruturado em seis seções, além desta introdução. A Seção 2
+apresenta o referencial teórico e os trabalhos relacionados. A Seção 3 descreve a
+metodologia, o protocolo experimental e as ameaças à validade. A Seção 4 apresenta
+e discute os resultados. A Seção 5 apresenta as considerações finais. Por fim, a
+Seção 6 declara o uso de Inteligência Artificial e a Seção 7 disponibiliza o repositório
+da pesquisa.
+
+2. Referencial Teórico
+Esta seção apresenta, na Subseção 2.1 as inversões, o pré-processamento simétrico e a
+redução de desordem, termos centrais do título; na Subseção 2.2 os cinco algoritmos
+de ordenação avaliados; e, por fim, na Subseção 2.3 os trabalhos relacionados.
+
+2.1. Inversões, Redução de Desordem e Pré-Processamento Simétrico
+A eficiência da ordenação depende da disposição inicial dos elementos
+[Cormen et al. 2022, Estivill-Castro and Wood 1992]. Uma inversão é um par (i,j)
+com i < j e a[i] > a[j] [Knuth 1973, Sedgewick and Wayne 2011]; o total I de
+inversões mede a desordem da sequência e o esforço de operações locais exigido
+para eliminá-las [Mannila 1985]. Essa relação fundamenta a adaptabilidade: algo-
+ritmos adaptativos reduzem seu custo à medida que a entrada está mais ordenada
+[Estivill-Castro and Wood 1992]. O Insertion Sort, por exemplo, custa O(n + I),
+sendo O(n) quando I = 0 e O(n2 ) no pior caso [Cormen et al. 2022, Knuth 1973].
+       Pré-processamento é a transformação da entrada antes da execução do
+algoritmo principal [Cormen et al. 2022]. Para que a etapa adicional seja van-
+tajosa, seu custo deve ser inferior ao ganho obtido na ordenação subsequente
+[Cormen et al. 2022, Sedgewick and Wayne 2011]; assim, um passo O(n) cresce mais
+lentamente que os métodos quadráticos e permanece, em princípio, competitivo frente
+aos quasilineares. A etapa estudada é simétrica porque varre o vetor bidirecional-
+mente, a partir das extremidades, em um único passe de custo O(n) e espaço O(1).
+Seu objetivo é reduzir I aproximando cada elemento de seu destino final, de modo a
+diminuir comparações e trocas no algoritmo posterior. A formalização e a análise
+desse procedimento constam da Seção 3.4.
+
+2.2. Algoritmos de Ordenação Avaliados
+
+O conjunto avaliado reúne três métodos quadráticos e dois métodos quasilineares,
+de modo a cobrir diferentes graus de dependência em relação à ordem inicial da
+entrada. Entre os quadráticos, o Bubble Sort compara e troca elementos adjacentes
+em passadas repetidas, aproximando os maiores valores do fim do vetor; em sua
+versão adaptativa, interrompe a execução quando uma passada completa não realiza
+nenhuma troca, alcançando O(n) em entradas já ordenadas [Cormen et al. 2022]. O
+Insertion Sort insere cada elemento na posição corrente da sequência ordenada à sua
+esquerda, deslocando os maiores vizinhos; seu custo é proporcional ao número de
+inversões, O(n + I) [Cormen et al. 2022, Knuth 1973].
+       O Selection Sort seleciona repetidamente o menor elemento restante e o
+move para o início; realiza sempre n(n − 1)/2 comparações, independentemente da
+entrada, sendo não adaptativo [Estivill-Castro and Wood 1992]. Os dois primeiros
+são adaptativos; o terceiro serve de contraponto de referência para métodos insensíveis
+à ordenação prévia.
+        Entre os quasilineares, o Merge Sort divide o vetor ao meio, ordena as me-
+tades recursivamente e as intercala, com tempo O(n log n) em qualquer entrada
+[Cormen et al. 2022]. O Quicksort escolhe um pivô, particiona o vetor em elementos
+menores e maiores e ordena as partições recursivamente, com tempo médio O(n log n)
+e pior caso O(n2 ) [Cormen et al. 2022]. Essa composição — dois métodos quasili-
+neares, dois quadráticos adaptativos e um quadrático não adaptativo — permite
+verificar simultaneamente se a redução de inversões ocorre e se ela se converte em
+ganho de tempo.
+
+2.3. Trabalhos Relacionados
+
+Sobre a redução de inversões e a adaptabilidade, Mannila [1985] teve como objetivo
+formalizar medidas de pré-ordenação que caracterizem o esforço de ordenação, inclu-
+indo o número de inversões; como método, analisou teoricamente a complexidade dos
+algoritmos de ordenação em função dessas medidas; e, como resultado, demonstrou
+que o Insertion Sort é ótimo para três medidas naturais, fundamentando o estudo
+de algoritmos adaptativos.
+         Estivill-Castro e Wood [1992] tiveram como objetivo sistematizar o estado da
+arte da ordenação adaptativa; como método, realizaram uma revisão de literatura que
+classifica algoritmos e medidas de desordem; e, como resultado, identificaram relações
+entre essas medidas, mostraram que vários algoritmos em uso já são adaptativos e
+apresentaram métodos significativamente mais rápidos em sequências quase ordenadas.
+Esses dois trabalhos fornecem a base conceitual para comparar experimentalmente
+algoritmos de ordenação diante de diferentes distribuições dos dados.
+       Na fronteira contemporânea, a exploração da organização prévia da entrada
+permanece ativa. Auger et al. [2018] tiveram como objetivo determinar a complexidade
+de pior caso do TimSort; como método, analisaram sua estratégia de fusão de
+sequências monotônicas (runs) nas versões de Python e de Java; e, como resultado,
+provaram que a versão de Python executa em O(n log n) e que a de Java executa em
+O(n + n log ρ) para entradas com ρ sequências monotônicas. Munro e Wild [2018]
+tiveram como objetivo construir variantes de fusão estável que se adaptem às runs já
+existentes na entrada; como método, propuseram regras de ordem de fusão para o
+mergesort e as implementaram; e, como resultado, obtiveram métodos práticos com
+ordem de fusão quase ótima e adaptatividade ótima em relação às runs.
+        Gelling et al. [2023] tiveram como objetivo estender essa ideia a fusões de k
+vias; como método, generalizaram o Powersort para esse cenário; e, como resultado,
+apresentaram uma variante estável que encontra ordens de fusão quase ótimas
+com sobrecusto desprezível. Esses estudos projetam novos algoritmos adaptativos;
+diferente deles, este trabalho não propõe um método de ordenação, mas avalia
+uma heurística de passada única O(n), prévia a algoritmos clássicos, e investiga
+experimentalmente em quais condições a redução de inversões compensa o custo da
+etapa preliminar.
+
+3. Métodos e Técnicas da Pesquisa
+Quanto à natureza, a pesquisa é aplicada, pois propõe, implementa e avalia uma
+heurística de pré-processamento voltada à melhoria do desempenho de algoritmos
+de ordenação em entradas com muitas inversões. Essa classificação fundamenta-se
+em Gil [2019], segundo o qual a pesquisa aplicada busca produzir conhecimentos
+direcionados à solução de problemas práticos específicos. O trabalho enquadra-se
+nessa categoria porque, além de investigar o comportamento da heurística, desenvolve
+sua implementação e avalia empiricamente seus efeitos em algoritmos de ordenação.
+        Quanto à abordagem do problema, a pesquisa é quantitativa, pois utiliza
+medidas numéricas e procedimentos estatísticos para comparar algoritmos com e sem
+pré-processamento, considerando tempos de execução e quantidades de inversões.
+Conforme Sampieri, Collado e Lucio [2021], essa abordagem caracteriza-se pela
+mensuração de variáveis e pela análise de dados numéricos para investigar relações
+entre fenômenos. Sua aplicação justifica-se porque a avaliação da eficácia da heurística
+depende da comparação de grandezas mensuráveis, permitindo quantificar tanto
+os ganhos quanto as perdas de desempenho observados nas diferentes condições
+experimentais.
+     Quanto aos objetivos, a pesquisa é exploratória e descritiva, pois investiga o
+comportamento de uma heurística de pré-processamento em diferentes topologias
+de entrada e descreve os resultados obtidos para cada condição avaliada. Segundo
+Gil [2019], a pesquisa exploratória busca proporcionar maior familiaridade com
+determinado fenômeno, enquanto a descritiva tem como finalidade caracterizar suas
+propriedades e manifestações. O caráter exploratório decorre da investigação do
+comportamento da heurística em diferentes configurações de entrada, enquanto
+o descritivo manifesta-se no registro e na análise dos ganhos ou das perdas de
+desempenho para cada combinação de algoritmo, topologia e tamanho dos vetores,
+sem pretensão de estabelecer relações causais de validade geral.
+       Quanto aos procedimentos técnicos, a pesquisa é experimental, pois manipula
+variáveis independentes, representadas pela topologia e pelo tamanho dos vetores,
+e observa seus efeitos sobre variáveis dependentes, correspondentes ao tempo de
+execução e à quantidade de inversões. Essa classificação fundamenta-se em Gil [2019],
+que caracteriza a pesquisa experimental pela manipulação de variáveis e pela ob-
+servação de seus efeitos sob condições controladas. O procedimento é adequado
+porque permite avaliar o impacto isolado do pré-processamento, submetendo os
+mesmos vetores aos algoritmos com e sem a aplicação da heurística, sob condições
+padronizadas de geração, pareamento e medição.
+3.1. Configuração Experimental
+Os experimentos foram realizados em ambiente controlado, utilizando a configuração
+apresentada na Tabela 1. O sistema foi mantido em modo de alto desempenho, com
+processos em segundo plano minimizados, e o código compilado com opt-level =
+3. A geração dos dados utilizou sementes fixas e entradas pareadas, distribuídas
+em cinco pools independentes para análise de estabilidade, conforme detalhado na
+Seção 3.3.
+               Tabela 1. Ambiente experimental e ferramentas utilizadas.
+
+     Componente                 Configuração / Especificação
+     Sistema operacional        Windows 11 Pro (build 10.0.26200)
+     Processador                AMD Ryzen 7 8700G (8 núcleos / 16 threads)
+     Memória                    16 GB DDR5 5600MT/s
+     Linguagem                  Rust 1.96.0 (perfil release)
+     Ferramentas de medição     Criterion 0.5 e ferramenta CLI do projeto
+     Geração de dados           Seeds 42–46 (ChaCha8Rng), entradas pareadas
+
+      Para avaliar o comportamento dos algoritmos sob diferentes graus e formatos
+de desordem, foram definidos seis padrões estruturais de entrada (Tabela 2). Os
+mesmos vetores foram utilizados em todos os algoritmos, assegurando condições
+comparáveis de avaliação.
+       As topologias Aleatório e Duplicados apresentam desordem sem estrutura
+particular; Tartarugas e Quase ordenado apresentam desordem parcial de origens
+distintas; e Zigue-zague e Invertido concentram a desordem em pares de posições
+espelhadas, coincidindo com a geometria da varredura simétrica — daí a denominação
+de topologias alinhadas, empregada na discussão dos resultados.
+      Os algoritmos quasilineares (Merge Sort e Quicksort) foram avaliados em
+n ∈ {16, . . . , 10.000.000}. Para os quadráticos, o limite foi n ≤ 100.000, devido ao
+custo computacional das execuções em tamanhos superiores. Em n = 107 , cada vetor
+ocupa aproximadamente 40 MB (i32).
+
+        Tabela 2. Conjuntos de dados e caracterização das topologias de entrada.
+
+   Topologia            Descrição do padrão estrutural
+   Aleatório            permutação uniforme de [0,n−1]
+   Tartarugas           a[i] = i + n se i < n/2, senão a[i] = i mod 10
+   Zigue-zague          a[i] = i se i par, senão a[i] = n − i; determinístico
+   Quase ordenado       vetor ordenado com n/100 trocas aleatórias
+   Duplicados           a[i] ∼ U {0,1,2} i.i.d.
+   Invertido            a[i] = n − i (estritamente decrescente); determinístico
+
+
+3.2. Implementações dos Algoritmos Avaliados
+As implementações operam diretamente sobre fatias mutáveis de inteiros de 32 bits,
+sem abstrações externas de alto nível, e foram escritas para o estudo — uma única
+implementação por algoritmo, sem ajuste fino específico para qualquer topologia.
+    • Bubble Sort: versão adaptativa, com limite decrescente de passadas e
+      interrupção antecipada quando uma passada não realiza trocas.
+    • Insertion Sort: inserção por deslocamento, com encerramento da busca ao
+      encontrar a posição adequada, de modo a evitar trocas sucessivas.
+    • Selection Sort: implementação clássica, não adaptativa e in-place, com
+      número fixo de comparações.
+    • Merge Sort: implementação estável e recursiva (top-down), com um único
+      vetor auxiliar de tamanho n compartilhado entre as chamadas para evitar
+      alocações recorrentes.
+    • Quicksort: particionamento de três vias (Dutch National Flag) com pivô
+      pela mediana entre o primeiro, o central e o último elemento; trata duplicados
+      sem eliminar a possibilidade de casos adversariais. A mediana de três é uma
+      estratégia de amostragem de pivô cujos efeitos sobre comparações, trocas e
+      particionamento são analisados em [Martínez and Roura 2001].
+
+3.3. Protocolo Experimental
+O protocolo experimental padronizou as medições e permitiu avaliar o custo total
+de cada abordagem. Essa combinação de análise teórica (Seção 3.4) com avaliação
+experimental pareada sob condições controladas segue a perspectiva da engenha-
+ria de algoritmos, que articula projeto, análise, implementação e experimentação
+[Sanders 2009]. O Criterion.rs realizou o aquecimento e as medições por braço, esti-
+mando médias, medianas e intervalos de confiança de 95% (confidence_level=0.95
+e significance_level=0.05); esse procedimento difere do bootstrap pareado utili-
+zado na análise de efeito, descrita adiante.
+      A configuração variou conforme o tamanho e a complexidade das entradas:
+a maioria das células utilizou 50 amostras (sample_size), com aquecimento de
+2 segundos e medição de 5 segundos por braço; os algoritmos quadráticos em
+n = 100.000 utilizaram 30 amostras, com aquecimento de 1 segundo e medição de 5
+segundos; e os quasilineares em n ≥ 106 utilizaram 50 amostras, com aquecimento
+de 2 segundos e medição de 10 segundos. Nesse contexto, amostras representam
+medições repetidas por braço, não vetores de entrada distintos.
+       A avaliação contabilizou conjuntamente o pré-processamento e a ordenação,
+de modo que Ctotal = Cpre + Csort . Assim, a abordagem somente apresenta ganho
+quando Cpre + Csort < Coriginal , evitando considerar isoladamente a redução do tempo
+de ordenação. Em todas as tabelas, o ganho é definido como 1 − Tpre /Tpuro : valores
+positivos indicam redução de tempo; negativos, degradação.
+        Para cada combinação de topologia e tamanho, foram gerados 50 vetores por
+pool, utilizando ChaCha8Rng e a semente composta por seed ⊕ tamanho ⊕ tipo. As
+entradas determinísticas permanecem idênticas, enquanto as estocásticas variam de
+forma pareada entre algoritmos, e o mesmo pool alimentou os braços de ordenação
+pura e de ordenação com pré-processamento.
+       Como as operações são realizadas in-place, o Criterion utilizou iter_batched
+para clonar cada vetor antes da execução, mantendo a cópia fora da região crono-
+metrada, que contabilizou somente a ordenação ou o pré-processamento seguido da
+ordenação, conforme o braço avaliado. Embora os braços utilizem o mesmo pool, o
+pareamento estrito por vetor e repetição não é garantido pelo Criterion, que executa
+os benchmarks separadamente.
+       A comparação estatística foi realizada em procedimento independente do
+Criterion. Para cada célula, o experimento pareado utilizou cinco pools independentes,
+correspondentes às sementes 42–46, com 50 vetores por pool (R = 50) e 10.000
+reamostragens no bootstrap (B = 10.000). Para cada vetor, foram medidos os tempos
+dos braços puro e com pré-processamento, alternando-se sua ordem para controlar
+possíveis efeitos de deriva. Cada tempo corresponde à média de repetições internas
+calibradas para aproximadamente 50 µs, com clonagem do vetor por repetição.
+        Em cada pool, o efeito foi estimado pela média das log-razões log(Tpre /Tpuro ),
+com intervalo de confiança percentílico de 95% obtido por bootstrap pareado dos
+50 pares. Assim, foram calculados cinco intervalos independentes por célula, um
+para cada pool, considerando-se o efeito significativo quando seu intervalo exclui zero.
+O critério de estabilidade exigiu que os cinco intervalos independentes excluíssem
+zero e que o efeito tivesse o mesmo sinal em todos os pools (5/5), ou seja, ganho em
+todos ou perda em todos; resultados significativos em apenas parte dos pools, ou com
+inversão de sinal, foram classificados como não robustos. Essa distinção separa a
+significância, propriedade inferencial interna a um pool, da robustez, entendida como
+replicação do efeito entre pools. Nas tabelas, ∗ marca efeito significativo no pool da
+seed 42 que não satisfaz o critério de estabilidade, e † marca efeito significativo e de
+mesmo sinal nos cinco pools.
+       Fora da região cronometrada, cada cenário foi validado pela comparação do
+resultado com a ordenação de referência da biblioteca padrão do Rust, tanto na
+variante pura quanto na pré-processada. Também foram registradas as quantidades
+de inversões antes e depois do pré-processamento nos mesmos vetores utilizados nas
+medições.
+      A contagem exata de inversões I empregou uma implementação baseada no
+Merge Sort modificado, com complexidade temporal O(n log n) [Cormen et al. 2022].
+Durante a intercalação de dois subvetores ordenados L e R, quando R[j] < L[i],
+são contabilizadas |L| − i inversões, correspondentes aos elementos restantes de L
+maiores que R[j]. Esse procedimento evita o custo quadrático O(n2 ) da contagem
+direta e viabiliza a análise de vetores de grandes dimensões.
+3.4. Formalização do Pré-Processamento Simétrico
+O pré-processamento proposto realiza uma varredura determinística sobre o vetor
+de entrada A, combinando trocas entre posições espelhadas e ajustes adjacentes.
+Seu objetivo é reduzir inversões antes da execução dos algoritmos de ordenação. O
+procedimento está formalizado no Algoritmo 1.
+   Algoritmo 1: Algoritmo de Pré-Processamento Simétrico
+      Input: Vetor A de tamanho n
+      Output: Vetor A parcialmente reorganizado
+      n ← tamanho de A;
+      if n < 2 then
+          return;
+      end
+      ultimo ← n − 1;
+      meio ← ⌊n/2⌋;
+      for i ← 0 to meio − 1 do
+          j ← ultimo − i;
+          if A[i] > A[j] then
+              trocar(A[i], A[j]);
+          end
+          if i + 1 < meio then
+              if A[i] > A[i + 1] then
+                  trocar(A[i], A[i + 1]);
+              end
+          end
+          if j − 1 > meio then
+              if A[j] < A[j − 1] then
+                  trocar(A[j], A[j − 1]);
+              end
+          end
+      end
+
+       A cada iteração, o algoritmo compara e, quando necessário, troca os elementos
+em posições simétricas e realiza ajustes locais nas posições adjacentes de ambas as
+metades, respeitando os limites definidos pelo ponto médio. O laço executa ⌊n/2⌋
+iterações, com até três comparações entre elementos e três trocas por iteração. Como
+todas as operações têm custo constante, a complexidade temporal é O(n) e a espacial,
+O(1).
+       Para analisar a redução de inversões, considere inicialmente apenas as trocas
+espelhadas, desconsiderando os ajustes adjacentes. Seja I o número de inversões e
+considere um par de posições (i,j) com i < j. Quando A[i] > A[j], a troca elimina
+a inversão entre as extremidades. Além disso, para cada posição intermediária
+k, a contribuição das inversões envolvendo os pares (i,k) e (k,j) diminui em duas
+unidades quando A[j] < A[k] < A[i]; nos demais casos, essa contribuição permanece
+inalterada.
+       Em entradas aleatórias uniformes com elementos distintos, condicionada à
+ocorrência da troca espelhada, a probabilidade de um elemento intermediário estar
+entre os valores das extremidades é 1/3. Portanto, a redução esperada associada a
+cada posição intermediária é 2/3 inversões. Como a troca ocorre com probabilidade
+1/2, sua contribuição esperada incondicional é 1/3. Somando as contribuições dos
+pares espelhados, obtém-se:
+
+                                             n2
+                               E[∆Iesp ] =      + O(n).
+                                             12
+
+       Esse resultado corresponde a aproximadamente um terço do número esperado
+de inversões em uma permutação aleatória, dado por E[I] = n(n − 1)/4. A estimativa
+considera exclusivamente as trocas espelhadas. Os ajustes adjacentes acrescentam
+uma contribuição de ordem O(n), pois cada troca de elementos adjacentes invertidos
+elimina exatamente uma inversão.
+        Experimentalmente, observou-se redução de 45,19% na topologia Aleatório
+para n = 10.000 (Tabela 3), superior à proporção assintótica estimada para as trocas
+espelhadas isoladas. Atribuir essa diferença à interação entre as trocas espelhadas e
+os ajustes adjacentes constitui uma hipótese interpretativa, ainda não demonstrada
+por decomposição experimental ou formulação matemática. Assim, a caracterização
+analítica do comportamento do algoritmo completo permanece como trabalho futuro.
+
+3.5. Ameaças à Validade
+Limitações internas e de construção: apesar do uso do plano de alto desempenho e da
+minimização de processos em segundo plano, não foram controlados o escalonamento
+de frequência da CPU, a afinidade SMT e a resolução do temporizador. O custo
+isolado do pré-processamento (Cpre ) foi medido por topologia no mesmo ambiente
+de medição (Tabela 4), o que restringe a decomposição Cpre versus ∆Csort à matriz
+avaliada. Além disso, a avaliação limitou-se a chaves i32 únicas (com exceção da
+topologia Duplicados, restrita a três valores) e a uma única implementação por
+algoritmo, sem contadores de partições ou de comparações.
+        Limitações externas, estatísticas e de medição: foram avaliadas seis topologias
+sintéticas, sem pretensão de representatividade de entradas reais, com cinco pools
+independentes por célula. Os métodos quadráticos foram limitados a n ≤ 105 ,
+enquanto Merge Sort e Quicksort alcançaram n = 107 (≈40 MB por vetor em i32). A
+inferência pareada por bootstrap, com estabilidade entre pools, foi aplicada às tabelas
+publicadas (n=104 e n=106 ); os demais tamanhos foram avaliados pelos intervalos de
+confiança do Criterion. Sem contadores de hardware (perf_event_open, específico
+do Linux), atribuições ao preditor de desvios e à hierarquia de memória permanecem
+hipóteses, não medições. A reprodução é possível por meio de cargo bench (Seção 7),
+em linha com a articulação entre implementação e experimentação preconizada pela
+engenharia de algoritmos [Sanders 2009].
+4. Resultados e Discussão
+Esta seção quantifica a redução de inversões (Seção 4.1), o custo da varredura
+(Seção 4.2), o ganho total por algoritmo em n = 10.000 (Seção 4.3) e a evolução
+dos ganhos com o tamanho da entrada (Seção 4.4), delimitando as topologias e os
+tamanhos em que Cpre + Csort < Coriginal .
+
+4.1. Redução de Inversões e Estrutura das Entradas
+A Figura 1 e a Tabela 3 apresentam a redução de inversões em vetores de n = 10.000.
+Nas topologias de desordem não estruturada ou parcialmente estruturada (Aleatório,
+Tartarugas, Quase ordenado e Duplicados), a varredura removeu entre 40,77% e
+62,12% das inversões do pool pareado. Esse percentual supera o termo de primeira
+ordem n2 /12 derivado para as trocas espelhadas isoladas (Seção 3.4); a diferença é
+atribuída, como hipótese, à interação sequencial entre trocas espelhadas e ajustes
+adjacentes, sem demonstração por decomposição experimental ou forma fechada.
+       Em contraste, as topologias alinhadas alcançaram eliminação quase total: no
+Zigue-zague, a redução de 99,99% deixou 2.501 inversões, e no Invertido a eliminação
+é exata, porque a topologia coincide com a operação — como A[i] > A[n − 1 − i]
+para todo i < n/2, as trocas espelhadas revertem a sequência em O(n) operações. A
+redução de I, contudo, não implica ganho de tempo: o efeito depende da sensibilidade
+de cada algoritmo à distribuição das inversões residuais (Seção 4.3).
+  Número de inversões (log)
+
+
+
+
+                              107
+
+
+                              105
+
+
+                              103
+
+                                             io             as                 u   e
+                                                                                                             ad
+                                                                                                               o
+                                                                                                                            do
+                                                                                                                              s
+                                                                                                                                           ido
+                                          tór           rug            -z   ag                          en             lica          ert
+                                        ea          rta                                           ord
+                                    A l
+                                                  Ta
+                                                                    ue                                              up            Inv
+                                                                 Zig                        ase                    D
+                                                                                       Qu
+
+                                                                                Iniciais
+                                                                       Após o pré-processamento
+
+                  Figura 1. Número de inversões antes e após o pré-processamento simétrico para
+                        vetores de 10.000 elementos (escala logarítmica; no cenário Invertido o valor
+                        pós-pré é zero e não aparece na escala log).
+
+
+4.2. Custo do Pré-Processamento
+O custo da etapa simétrica, isolado da ordenação, é heterogêneo entre topologias
+(Tabela 4). Em n = 10.000, as entradas Aleatório e Duplicados custam 30,36 e
+27,63 µs, contra 5,66 a 7,31 µs nas demais; em termos por elemento, isso corresponde
+a 3,04 e 2,76 ns contra 0,57 a 0,73 ns. Por isso o overhead deve ser lido por célula,
+não por média global: em Merge/Aleatório, a perda líquida de 11,46 µs decorre de
+Cpre = 30,36 µs, embora a etapa de ordenação em si tenha sido mais rápida com
+a entrada pré-processada (451,57 µs puros contra 463,03 µs do híbrido, dos quais
+30,36 µs são de pré-processamento).
+       A leitura comparativa entre n = 10.000 e n = 1.000.000 indica crescimento
+compatível com a complexidade O(n) derivada na Seção 3.4: para um aumento
+de 100 vezes no tamanho do vetor, o custo cresceu entre 90,9 vezes (Invertido) e
+100,4 vezes (Aleatório), e o custo por elemento manteve-se praticamente constante
+em cada topologia — por exemplo, 3,04 ns em Aleatório e 0,57 ns em Tartarugas
+para n = 10.000, contra 3,05 ns e 0,54 ns para n = 1.000.000. A diferença de cerca
+de cinco vezes entre topologias não é explicada pelo número de trocas espelhadas
+isoladamente e não foi investigada mecanisticamente, dada a ausência de contadores
+de hardware (Seção 3.5): como falhas de previsão de desvios impactam diretamente
+o tempo de algoritmos de ordenação [Elmasry and Katajainen 2012], essa atribuição
+permanece como hipótese.
+
+     Tabela 3. Redução de inversões proporcionada pelo pré-processamento simétrico em
+           vetores de 10.000 elementos (média dos 50 vetores do pool pareado; mesma
+           semente dos tempos da Tabela 7).
+
+                     Tipo               Inversões      Pós-pré    Redução
+                     Aleatório          24.960.120   13.681.366     45,19%
+                     Tartarugas         30.613.750   18.133.750     40,77%
+                     Zigue-zague        24.997.500        2.501    99,99%a
+                     Quase ordenado        654.922      377.149     42,41%
+                     Duplicados         16.633.993    6.300.346     62,12%
+                     Invertido          49.995.000            0   100,00%b
+a
+  99,99% (2.501 inversões restantes); b 100,00% exato (zero inversões restantes). A diferença de
+arredondamento impede interpretação de equivalência entre os dois casos. Nota: a /b aqui
+distinguem apenas essas duas linhas de redução e não denotam o teste pareado (∗ /† ) usado nas
+tabelas de tempos.
+
+
+
+     Tabela 4. Custo isolado do pré-processamento Cpre por topologia, em µs (mesmo
+           harness Criterion da matriz de tempos; média).
+
+                        Topologia          Cpre em 104     Cpre em 106
+                        Aleatório                 30,36        3.049,14
+                        Tartarugas                 5,66          537,28
+                        Zigue-zague                5,72          545,30
+                        Quase ordenado             7,31          713,73
+                        Duplicados                27,63        2.668,85
+                        Invertido                  5,69          517,05
+
+
+
+4.3. Ganhos por Algoritmo em n = 10.000
+A Tabela 5 resume as faixas de ganho em n = 10.000 (valores por célula na Tabela 7).
+Os quadráticos adaptativos ganham nas topologias não alinhadas, com ganhos de
+14,9% a 60,3%, e concentram nas alinhadas (Zigue-zague e Invertido) os speedups de
+386× a 2.280×, equivalentes a ganhos de 99,7% a 100,0%. Os métodos O(n log n)
+    Tabela 5. Faixa de ganho do pré-processamento por algoritmo para vetores de 10.000
+          elementos (mínimo e máximo sobre as seis topologias; tipos entre parênteses).
+          Os valores por célula, com marcas de significância, estão na Tabela 7 do
+          Apêndice.
+
+          Algoritmo                Ganho mínimo              Ganho máximo
+          Merge Sort           −14,2% (Tartarugas)       +15,7% (Zigue-zague)
+          Quicksort              −38,4% (Invertido)       +0,5% (Zigue-zague)
+          Insertion Sort   +28,6% (Quase ordenado)         +99,9% (Invertido)
+          Bubble Sort            +14,9% (Aleatório)       +100,0% (Invertido)
+          Selection Sort          −9,1% (Invertido)        +3,1% (Tartarugas)
+
+
+
+apresentam resposta mista, porque o custo da etapa prévia tende a superar eventuais
+ganhos em distribuições sem estrutura favorável.
+        Os ganhos do Insertion Sort com pré-processamento, contudo, não se con-
+vertem automaticamente em competitividade entre algoritmos. Em Aleatório, o
+Insertion Sort híbrido (2.921,09 µs) é cerca de 8,1 vezes mais lento que o Quicksort
+puro (360,74 µs): o ganho obtido contra o próprio algoritmo não elimina a diferença
+de classe de complexidade entre os métodos.
+        A discussão individual (Figura 2) revela perfis distintos. O Insertion Sort,
+em n = 10.000, o tempo de ordenação pura equivaleu a cerca de 0,21 ns por inversão
+na maioria das entradas e a 0,29 ns nas quase ordenadas, em que predominam custos
+fixos. Como a varredura custa de 0,57 a 3,04 ns por elemento (Tabela 4), o ganho é
+esperado quando ∆I ≳ 3n a 15n, condição satisfeita com folga por todas as topologias
+não alinhadas, nas quais ∆I/n varia de 27,8 (Quase ordenado) a 1.128 (Aleatório).
+Esse comportamento converge com Mannila [1985]: a redução de I favorece métodos
+adaptativos, sem garantir benefício a toda implementação.
+       Bubble Sort. O algoritmo apresentou tempos semelhantes em entradas com
+volumes de inversões muito distintos — 16,51 ms em Quase ordenado, com 0,65 milhão
+de inversões, contra 23,31 ms em Aleatório, com 25,0 milhões —, indicando que seu
+desempenho depende também do deslocamento máximo dos elementos, e não apenas
+de I. Esse achado é coerente com a revisão de Estivill-Castro e Wood [1992], que
+estabelece relações — mas não equivalência — entre diferentes medidas de desordem:
+reduzir I por meio da varredura não garante reduzir a medida que efetivamente
+governa o custo deste algoritmo. Daí os ganhos mais modestos nas distribuições não
+estruturadas e a redução a uma única passada nas topologias alinhadas.
+        Selection Sort. Por manter n(n − 1)/2 comparações independentemente da
+entrada, não apresentou ganhos sistemáticos, em concordância com Estivill-Castro e
+Wood [1992]: a maioria das combinações não foi significativa no critério pareado, e
+Tartarugas foi significativa apenas na seed 42, instável entre pools. Em Invertido,
+houve degradação consistente de 9,1% em n = 10.000 e de 12,8% em n = 100.000, não
+investigada mecanisticamente por ausência de contadores de hardware (Seção 3.5).
+       O Merge Sort ganhou apenas em Zigue-zague (+15,7%) e em Invertido
+(+3,3%); em Aleatório, Tartarugas, Quase ordenado e Duplicados houve degradação,
+explicada pelo custo adicional da varredura (Tabela 4), que em Aleatório supera em
+   Tempo (µs)                           Insertion Sort                                                                                  Bubble Sort
+
+
+
+
+                                                                                               Tempo (µs)
+                104                                                                                         104
+                102                                                                                         102
+                100                                                                                         100
+                                         s           e                       s                                                       s            e                        s
+                          rio        ga           gu           do          do        id
+                                                                                        o                              rio        ga          gu             do         do         id
+                                                                                                                                                                                      o
+                       ató
+                                 a ru        - za          e na        i ca      e rt                             a tó
+                                                                                                                             a ru        -za            e na       i ca        e rt
+                   l e        rt           e             d           l          v                             l e          rt          e              d           l           v
+                 A                       gu           or          up          In                             A                      gu             or          up           In
+                           Ta         Zi          se            D                                                       Ta        Zi           se            D
+                                               u a                                                                                         u a
+                                            Q                                                                                          Q
+                                        Selection Sort                                                                                  Merge Sort
+   Tempo (µs)
+
+
+
+
+                                                                                               Tempo (µs)
+                104
+                                                                                                            102
+                102                                                                                         101
+                100                                                                                         100
+                         rio           as           ue         do             os       id
+                                                                                          o                            io          as           gu
+                                                                                                                                                      e
+                                                                                                                                                              ad
+                                                                                                                                                                   o
+                                                                                                                                                                            do
+                                                                                                                                                                               s          o
+                       tó           ug           ag          na            ad        rt                            tó
+                                                                                                                      r
+                                                                                                                                ug                                                     tid
+                      a         a r          - z           e         l i c         e                           lea            ar          e-
+                                                                                                                                            za            de
+                                                                                                                                                             n           ica         er
+                   le        rt            e
+                                                      or
+                                                         d
+                                                                  up            In
+                                                                                  v                                         rt                        or               pl          nv
+                 A        Ta            gu                                                                   A        Ta             gu                            u             I
+                                     Zi          ase            D                                                                  Zi            se              D
+                                               u                                                                                              ua
+                                           Q                                                                                              Q
+                                              Quicksort
+   Tempo (µs)
+
+
+
+
+                102
+                101
+                100
+                         rio           as          ue            o            os           o                                            Ordenação pura
+                       tó           ug          ag          n ad           ad        r tid
+                      a           r           z           e            i c         e                                                 Com pré-processamento
+                   le        rt
+                                a          e-           d            l            v
+                 A                      gu           or           up            In
+                          Ta         Zi          se            D
+                                              u a
+                                           Q
+
+     Figura 2. Comparação temporal entre a ordenação pura e com pré-processamento
+           simétrico (n = 10.000) nas seis topologias, em escala logarítmica.
+
+
+muito a economia obtida na intercalação. O resultado é previsível à luz de Cormen et
+al. [2022]: como o Merge Sort executa Θ(n log n) em qualquer entrada, a etapa prévia
+não reduz o número de comparações que o algoritmo realiza — apenas acrescenta seu
+próprio custo, de modo que o ganho só se sustenta onde a intercalação é beneficiada
+por uma entrada com menos inversões e a varredura é barata.
+       O Quicksort degradou em cinco das seis topologias: de 4,5% a 8,0% em
+Aleatório, Tartarugas e Quase ordenado, 34,4% em Duplicados e 38,4% em In-
+vertido; Zigue-zague foi praticamente neutro (+0,5%). Em Duplicados, a perda
+líquida de 14,25 µs é da mesma ordem do próprio Cpre (27,63 µs). A maior perda
+ocorre em Invertido: a ordenação pura consome 328,39 µs, contra 454,47 µs do
+híbrido, que recebe a entrada já ordenada pela varredura — resultado contrain-
+tuitivo, uma vez que uma entrada ordenada deveria ser o melhor caso do mé-
+todo. Como o pior caso O(n2 ) deste método depende da escolha do pivô e
+da sequência de partições [Cormen et al. 2022, Martínez and Roura 2001], a var-
+redura pode alterar o padrão de partições sem que isso se traduza em menos
+trabalho; a literatura mostra, além disso, que falhas de previsão de desvios du-
+rante o particionamento têm impacto prático relevante no tempo do Quicksort
+[Edelkamp and Weiss 2016, Elmasry and Katajainen 2012]. Não foram coletados
+contadores de partições, comparações, profundidade de recursão ou de predição de
+desvios, por isso a degradação não é atribuída a mecanismos internos específicos, e a
+comparação com uma implementação de referência permanece como trabalho futuro.
+
+4.4. Efeito de Escala
+A Tabela 6 repete a síntese de faixas para n = 1.000.000, restrita aos métodos
+quasilineares, com os valores por célula no Apêndice (Tabela 8). Nesse tamanho, os
+únicos ganhos robustos entre pools permaneceram em Merge/Zigue-zague (+18,6%)
+e Merge/Invertido (+6,0%).
+       Merge/Duplicados (+4,8%) e Merge/Quase ordenado (−2,1%) foram signifi-
+cativos apenas no pool da seed 42, sem estabilidade nos demais; Merge/Aleatório
+permaneceu não significativo. O Quicksort degradou de forma consistente em Dupli-
+cados (−31,4%) e Invertido (−37,7%).
+    Tabela 6. Faixa de ganho do pré-processamento para vetores de 1.000.000 de
+          elementos (métodos quasilineares). Os valores por célula, com marcas de
+          significância, estão na Tabela 8 do Apêndice.
+
+             Método          Ganho mínimo              Ganho máximo
+             Merge Sort   −11,5% (Tartarugas)      +18,6% (Zigue-zague)
+             Quicksort     −37,7% (Invertido)    +5,5% (Quase ordenado)
+
+        A evolução dos ganhos com o tamanho da entrada (Figura 3) evidencia que o
+efeito do pré-processamento não cresce necessariamente com n. Insertion/Aleatório
+e Bubble/Aleatório crescem até n = 105 , limite dos métodos quadráticos na matriz
+experimental; Merge/Zigue-zague manteve ganhos positivos em toda a faixa, enquanto
+Merge/Invertido apresentou comportamento não monotônico, com o ganho caindo
+a −2,2% em 107 . Quicksort apresentou degradações em Aleatório em todos os
+tamanhos avaliados e em Quase ordenado em todos, exceto em n = 106 (+5,5%),
+efeito não significativo no critério pareado. A persistência dessas perdas em diferentes
+tamanhos é compatível com a sensibilidade do particionamento do Quicksort a falhas
+de previsão de desvios, documentada em [Edelkamp and Weiss 2016].
+        Em síntese, os resultados respondem às perguntas que motivam o estudo. Cada
+algoritmo responde de modo próprio à mesma topologia: os quadráticos adaptativos
+(Insertion e Bubble) são os mais sensíveis à organização dos dados, o Selection Sort é
+praticamente insensível a ela, e os métodos quasilineares só são afetados de forma
+relevante quando a topologia é alinhada com a varredura.
+       As topologias alinhadas (Zigue-zague e Invertido) favorecem fortemente os
+adaptativos e prejudicam o Quicksort, enquanto as não alinhadas produzem ga-
+nhos moderados para os adaptativos e perdas pequenas, mas sistemáticas, para os
+quasilineares. Os resultados são coerentes com as complexidades teóricas: o ganho
+ocorre onde a etapa prévia reduz de fato o trabalho do algoritmo posterior, e não
+apenas onde I diminui. Do ponto de vista de aplicação, o pré-processamento só
+compensa quando a topologia concentra inversões nos pares simétricos examinados
+pela varredura e o algoritmo é sensível a inversões; para uso geral, o custo fixo O(n)
+torna o híbrido desvantajoso.
+              50
+
+              40
+
+              30
+ Ganho (%)
+
+
+
+
+              20
+
+              10
+
+               0
+
+             −10
+
+             −20
+                   16              1.000    10.000     100.000 1.000.000 10.000.000
+                                  Tamanho do vetor n (escala log)
+                                 Insertion/Aleatório       Bubble/Aleatório
+                                 Merge/Zigue-zague          Merge/Invertido
+                                 Quicksort/Aleatório   Quicksort/Quase ordenado
+
+
+         Figura 3. Ganho do pré-processamento em função do tamanho da entrada para
+               pares algoritmo–topologia selecionados (mesmas médias do Criterion; métodos
+               quadráticos limitados a n=105 ; lacunas são células não planejadas).
+
+
+5. Considerações Finais
+A ordenação de dados é operação fundamental em sistemas com recursos restritos,
+onde algoritmos quadráticos seguem relevantes, mas cujo custo depende fortemente
+da disposição inicial dos elementos na entrada. Nesse cenário, este trabalho propôs,
+implementou e avaliou um pré-processamento simétrico de complexidade O(n) para
+reduzir inversões antes da ordenação, em cinco algoritmos de ordenação e seis
+topologias de entrada. O objetivo geral foi mapear em quais combinações de algoritmo,
+topologia e tamanho a abordagem híbrida supera a ordenação direta, isto é, quando
+vale a desigualdade Cpre + Csort < Coriginal .
+       Como principais resultados, a varredura removeu de 40,77% a 62,12% das
+inversões nas topologias não alinhadas, ao custo de 0,57 a 3,04 ns por elemento, com
+ganhos de 14,9% a 60,3% para Insertion Sort e Bubble Sort em n = 10.000; nas
+alinhadas, os speedups de 386× a 2.280× decorrem da geometria da entrada e não
+representam vantagem generalizável.
+       A contribuição é dupla: a derivação do termo de primeira ordem para as
+trocas espelhadas isoladas, E[∆Iesp ] = n2 /12 + O(n) (Seção 3.4), e o mapeamento
+experimental das condições em que essa redução se converte em ganho de tempo.
+Em síntese, o ganho não acompanha a redução de inversões de forma automática:
+exige Cpre + Csort < Coriginal e, para os métodos adaptativos, que a economia por
+inversão eliminada supere o custo da varredura.
+      O Selection Sort permaneceu neutro na maioria das topologias, com degra-
+dação de 9,1% a 12,8% no Invertido; o Quicksort degradou de forma sistemática,
+inclusive em Invertido, onde recebe uma entrada já ordenada; e o Merge Sort ganhou
+apenas em Zigue-zague e Invertido. Esses resultados delimitam o alcance prático
+da técnica: ela é benéfica para algoritmos sensíveis à ordem inicial em entradas
+cuja desordem coincide com a geometria da varredura, e neutra ou desfavorável nos
+demais casos.
+        Como limitações, o estudo restringe-se a uma máquina única, a chaves i32, ao
+controle parcial de frequência, de afinidade SMT e de temporizador, a seis topologias
+sintéticas e à ausência de contadores de hardware, além de verificar a estabilidade
+entre pools apenas em n=104 e n=106 ; esses pontos estão detalhados na Seção 3.5.
+       Como trabalhos futuros, propõe-se derivar uma forma fechada para a passada
+completa e caracterizar teoricamente o Zigue-zague; comparar a implementação de
+Quicksort avaliada com uma implementação de referência, incluindo variantes que
+evitam falhas de previsão de desvios no particionamento [Edelkamp and Weiss 2016]
+e estratégias ótimas de amostragem de pivô [Martínez and Roura 2001]; ampliar a
+avaliação para outras máquinas e sistemas operacionais, com métricas de cache e
+de predição de desvios [Elmasry and Katajainen 2012]; e explorar particionamentos
+alternativos e passadas inspiradas no Shell Sort.
+
+6. Uso de Inteligência Artificial
+Durante o desenvolvimento deste trabalho, os autores utilizaram ferramentas de
+inteligência artificial generativa como apoio à elaboração e à revisão do texto, à
+conferência da execução dos testes e à organização da análise dos resultados expe-
+rimentais. Essas ferramentas não foram utilizadas para gerar dados experimentais
+ou produzir resultados numéricos. Todo conteúdo, decisão metodológica, resultado
+e interpretação apresentados neste artigo foram conferidos, discutidos e validados
+pelos autores, que mantêm responsabilidade integral pela precisão, originalidade e
+integridade do trabalho. O uso de IA não substituiu o julgamento científico dos
+autores nem a responsabilidade destes sobre o conteúdo científico.
+
+7. Repositório da Pesquisa
+O código-fonte em Rust, o harness de benchmark, os scripts de geração e de aná-
+lise dos dados e os arquivos CSV que fundamentam as tabelas e figuras deste ar-
+tigo estão disponíveis publicamente no repositório https://github.com/Zidan-09/
+presorting-algorithm.
+
+Referências
+Auger, N., Jugé, V., Nicaud, C., and Pivoteau, C. (2018). On the worst-case
+  complexity of TimSort. In 26th Annual European Symposium on Algorithms (ESA
+ 2018), volume 112 of Leibniz International Proceedings in Informatics (LIPIcs),
+  pages 4:1–4:13. Schloss Dagstuhl – Leibniz-Zentrum für Informatik.
+Cormen, T. H., Leiserson, C. E., Rivest, R. L., and Stein, C. (2022). Introduction to
+  Algorithms. MIT Press, 4th edition.
+Edelkamp, S. and Weiss, A. (2016). BlockQuicksort: Avoiding branch mispredictions
+  in Quicksort. In 24th Annual European Symposium on Algorithms (ESA 2016),
+  volume 57 of Leibniz International Proceedings in Informatics (LIPIcs), pages
+  38:1–38:16. Schloss Dagstuhl – Leibniz-Zentrum für Informatik.
+Elmasry, A. and Katajainen, J. (2012). Lean programs, branch mispredictions, and
+  sorting. In Fun with Algorithms: 7th International Conference, FUN 2012, volume
+  7288 of Lecture Notes in Computer Science, pages 119–130. Springer.
+Estivill-Castro, V. and Wood, D. (1992). A survey of adaptive sorting algorithms.
+  ACM Computing Surveys, 24(4):441–476.
+Gelling, W. C., Nebel, M. E., Smith, B., and Wild, S. (2023). Multiway Powersort.
+  In Proceedings of the Symposium on Algorithm Engineering and Experiments
+ (ALENEX), pages 190–200. SIAM.
+Gil, A. C. (2019). Métodos e técnicas de pesquisa social. Editora Atlas Ltda.
+Knuth, D. E. (1973). The Art of Computer Programming, Volume 3: Sorting and
+ Searching. Addison-Wesley, Reading, MA.
+Mannila, H. (1985). Measures of presortedness and optimal sorting algorithms.
+ IEEE Transactions on Computers, C-34(4):318–325. Versão estendida publicada
+ originalmente como resumo no ICALP 1984 (LNCS 172, pp. 324–336).
+Martínez, C. and Roura, S. (2001). Optimal sampling strategies in Quicksort and
+ Quickselect. SIAM Journal on Computing, 31(3):683–705.
+Munro, J. I. and Wild, S. (2018). Nearly-optimal mergesorts: Fast, practical sorting
+ methods that optimally adapt to existing runs. In 26th Annual European Sympo-
+ sium on Algorithms (ESA 2018), volume 112 of Leibniz International Proceedings
+ in Informatics (LIPIcs), pages 63:1–63:16. Schloss Dagstuhl – Leibniz-Zentrum
+ für Informatik.
+Sampieri, R. H., Collado, C. F., and Lucio, M. d. P. B. (2021). Metodologia de
+  pesquisa. Penso.
+Sanders, P. (2009). Algorithm engineering – an attempt at a definition. In Efficient
+  Algorithms: Essays Dedicated to Kurt Mehlhorn on the Occasion of His 60th
+  Birthday, volume 5760 of Lecture Notes in Computer Science, pages 321–340.
+  Springer.
+Sedgewick, R. and Wayne, K. D. (2011). Algorithms. Addison-Wesley, Upper Saddle
+  River, 4th edition.
+Ziviani, N. (2021). Projeto De Algoritmos Com Implementações Em Java E C++.
+  Cengage Learning.
+A. Tabelas completas de tempos de execução
+Valores por célula (média ± meia-largura do IC 95% do Criterion) que fundamentam
+as Tabelas 5 e 6. As marcas ∗ e † seguem o critério de estabilidade entre pools descrito
+na Seção 3.3.
+
+    Tabela 7. Tempo médio por execução (µs) e ganho do pré-processamento, n = 10.000,
+          para os cinco algoritmos e as seis topologias (Criterion, seed 42).
+           Algoritmo        Tipo                          Puro             Com pré     Ganho
+           Merge Sort       Aleatório             451,57 ± 1,66        463,03 ± 1,49   -2,5%†
+           Merge Sort       Tartarugas            122,36 ± 0,60        139,68 ± 1,82  -14,2%†
+           Merge Sort       Zigue-zague           135,37 ± 0,66        114,16 ± 0,51 +15,7%†
+           Merge Sort       Quase ordenado        137,14 ± 1,58        142,22 ± 0,93   -3,7%†
+           Merge Sort       Duplicados            201,45 ± 0,73        203,87 ± 1,66    -1,2%
+           Merge Sort       Invertido             126,92 ± 0,96        122,77 ± 1,09  +3,3%†
+           Quicksort        Aleatório             360,74 ± 1,18        378,06 ± 1,34   -4,8%∗
+           Quicksort        Tartarugas            140,18 ± 1,75        151,37 ± 1,47   -8,0%∗
+           Quicksort        Zigue-zague           381,21 ± 4,46        379,51 ± 4,31  +0,5%∗
+           Quicksort        Quase ordenado        217,15 ± 1,39        226,97 ± 1,35    -4,5%
+           Quicksort        Duplicados             41,45 ± 0,35         55,70 ± 0,56  -34,4%†
+           Quicksort        Invertido             328,39 ± 4,70        454,47 ± 9,17  -38,4%†
+           Insertion Sort   Aleatório          5.209,69 ± 40,87     2.921,09 ± 18,70 +43,9%†
+           Insertion Sort   Tartarugas         6.330,42 ± 40,35     3.801,57 ± 15,96 +40,0%†
+           Insertion Sort   Zigue-zague        5.249,97 ± 31,16         13,60 ± 0,16 +99,7%†
+           Insertion Sort   Quase ordenado        188,55 ± 4,27        134,69 ± 3,60 +28,6%†
+           Insertion Sort   Duplicados         3.673,33 ± 32,52     1.456,81 ± 19,69 +60,3%†
+           Insertion Sort   Invertido         10.725,42 ± 98,39         12,81 ± 0,23 +99,9%†
+           Bubble Sort      Aleatório         23.314,17 ± 91,56    19.847,68 ± 62,53 +14,9%†
+           Bubble Sort      Tartarugas        18.790,39 ± 62,61    13.857,28 ± 72,47 +26,2%†
+           Bubble Sort      Zigue-zague       18.469,42 ± 67,66         16,00 ± 0,18 +99,9%†
+           Bubble Sort      Quase ordenado   16.513,40 ± 137,86    13.788,51 ± 51,03 +16,5%†
+           Bubble Sort      Duplicados        20.765,80 ± 84,42    16.600,83 ± 97,35 +20,1%†
+           Bubble Sort      Invertido        21.031,38 ± 140,17          9,22 ± 0,19 +100,0%†
+           Selection Sort   Aleatório        21.106,62 ± 176,37   21.226,87 ± 113,10    -0,6%
+           Selection Sort   Tartarugas        20.797,92 ± 86,62   20.156,05 ± 106,47  +3,1%∗
+           Selection Sort   Zigue-zague       20.470,58 ± 52,68    20.447,90 ± 62,51   +0,1%
+           Selection Sort   Quase ordenado    20.617,08 ± 87,96   20.704,93 ± 119,86    -0,4%
+           Selection Sort   Duplicados       21.299,72 ± 150,99   21.516,23 ± 169,19    -1,0%
+           Selection Sort   Invertido        19.150,38 ± 353,49   20.900,45 ± 113,30   -9,1%†
+
+
+
+
+    Tabela 8. Tempo médio por execução (ms) e ganho do pré-processamento, n =
+          1.000.000, para Merge Sort e Quicksort (métodos quadráticos omitidos por
+          inviabilidade temporal).
+
+         Algoritmo      Tipo                     Puro (ms)         Com pré (ms)        Ganho
+         Merge Sort     Aleatório               68,44 ± 0,80         69,04 ± 0,59        -0,9%
+         Merge Sort     Tartarugas              16,66 ± 0,16         18,57 ± 0,38      -11,5%†
+         Merge Sort     Zigue-zague             18,62 ± 0,30         15,15 ± 0,14     +18,6%†
+         Merge Sort     Quase ordenado          20,15 ± 0,30         20,57 ± 0,28       -2,1%∗
+         Merge Sort     Duplicados              26,57 ± 0,33         25,29 ± 0,27      +4,8%∗
+         Merge Sort     Invertido               15,98 ± 0,32         15,02 ± 0,13      +6,0%†
+         Quicksort      Aleatório               53,27 ± 0,14         54,67 ± 0,11       -2,6%†
+         Quicksort      Tartarugas             101,17 ± 0,75        101,17 ± 0,77      +0,0%∗
+         Quicksort      Zigue-zague            314,61 ± 2,36        328,79 ± 2,27       -4,5%†
+         Quicksort      Quase ordenado          32,74 ± 0,30         30,94 ± 0,26       +5,5%
+         Quicksort      Duplicados               3,97 ± 0,02          5,21 ± 0,02      -31,4%†
+         Quicksort      Invertido              267,65 ± 1,56        368,64 ± 1,04      -37,7%†
+

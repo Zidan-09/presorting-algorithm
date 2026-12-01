@@ -13,6 +13,20 @@ Cormen, T.~H., Leiserson, C.~E., Rivest, R.~L., and Stein, C. (2022).
 \newblock {\em Introduction to Algorithms}.
 \newblock MIT Press, 4th edition.
 
+\bibitem[Edelkamp and Weiss 2016]{edelkamp_blockquicksort_2016}
+Edelkamp, S. and Weiss, A. (2016).
+\newblock {BlockQuicksort}: Avoiding branch mispredictions in {Quicksort}.
+\newblock In {\em 24th Annual European Symposium on Algorithms (ESA 2016)},
+  volume~57 of {\em Leibniz International Proceedings in Informatics (LIPIcs)},
+  pages 38:1--38:16. Schloss Dagstuhl -- Leibniz-Zentrum f{\"u}r Informatik.
+
+\bibitem[Elmasry and Katajainen 2012]{elmasry_lean_2012}
+Elmasry, A. and Katajainen, J. (2012).
+\newblock Lean programs, branch mispredictions, and sorting.
+\newblock In {\em Fun with Algorithms: 7th International Conference, FUN 2012},
+  volume 7288 of {\em Lecture Notes in Computer Science}, pages 119--130.
+  Springer.
+
 \bibitem[Estivill-Castro and Wood 1992]{estivill-castro_survey_1992}
 Estivill-Castro, V. and Wood, D. (1992).
 \newblock A survey of adaptive sorting algorithms.
@@ -42,6 +56,11 @@ Mannila, H. (1985).
 \newblock Versão estendida publicada originalmente como resumo no ICALP~1984
   (LNCS~172, pp.~324--336).
 
+\bibitem[Mart{\'\i}nez and Roura 2001]{martinez_optimal_2001}
+Mart{\'\i}nez, C. and Roura, S. (2001).
+\newblock Optimal sampling strategies in {Quicksort} and {Quickselect}.
+\newblock {\em SIAM Journal on Computing}, 31(3):683--705.
+
 \bibitem[Munro and Wild 2018]{munro_powersort_2018}
 Munro, J.~I. and Wild, S. (2018).
 \newblock Nearly-optimal mergesorts: Fast, practical sorting methods that
@@ -55,6 +74,13 @@ Munro, J.~I. and Wild, S. (2018).
 Sampieri, R.~H., Collado, C.~F., and Lucio, M. d. P.~B. (2021).
 \newblock {\em Metodologia de pesquisa}.
 \newblock Penso.
+
+\bibitem[Sanders 2009]{sanders_algorithm_2009}
+Sanders, P. (2009).
+\newblock Algorithm engineering -- an attempt at a definition.
+\newblock In {\em Efficient Algorithms: Essays Dedicated to Kurt Mehlhorn on
+  the Occasion of His 60th Birthday}, volume 5760 of {\em Lecture Notes in
+  Computer Science}, pages 321--340. Springer.
 
 \bibitem[Sedgewick and Wayne 2011]{sedgewick_algorithms_2011}
 Sedgewick, R. and Wayne, K.~D. (2011).
