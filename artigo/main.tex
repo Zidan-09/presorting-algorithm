@@ -109,7 +109,7 @@ A ordenação de dados é uma operação fundamental na Ciência da Computação
 
 A inversão quantifica essa desordem \cite{knuth_art_1973, mannila_measures_1984}, e sequências com mais inversões exigem mais operações locais nos algoritmos que trabalham por comparações adjacentes \cite{mannila_measures_1984}. Dessa forma, o comportamento de um mesmo algoritmo pode variar bastante conforme a topologia da entrada. A problemática deste trabalho, portanto, é determinar se vale a pena inserir uma etapa de pré-processamento para reduzir inversões antes de ordenar, ou se o custo dessa etapa anula o ganho obtido.
 
-Este trabalho propõe, implementa e avalia uma etapa de pré-processamento simétrico de complexidade $O(n)$ que percorre o vetor a partir das extremidades, reduzindo inversões antes de acionar o algoritmo de ordenação. O objetivo geral é mapear em quais combinações de topologia, tamanho e algoritmo a abordagem híbrida supera a ordenação direta, isto é, quando vale a desigualdade $C_{\text{pre}}+C_{\text{sort}}<C_{\text{original}}$.
+Este trabalho propõe, implementa e avalia uma etapa de pré-processamento simétrico de complexidade $O(n)$ que percorre o vetor a partir das extremidades, reduzindo inversões antes de acionar o algoritmo de ordenação. O objetivo geral é mapear em quais combinações de topologia, tamanho e algoritmo a abordagem híbrida supera a ordenação direta.
 
 Quanto aos procedimentos, a pesquisa é exploratória e descritiva, sem hipóteses estatísticas formais: espera-se que métodos adaptativos --- aqueles cujo custo cai com o aumento da ordenação prévia --- aproveitem a redução de inversões, e que um método não adaptativo seja praticamente neutro diante dela.
 
